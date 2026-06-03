@@ -290,6 +290,51 @@ export class ImageDataLEDRenderer {
     return this._isRunning;
   }
 
+  // ── GIF / multi-frame playback ──────────────────────────────────────
+
+  private _frames: PixelArray[] | null = null;
+  private _frameIndex: number = 0;
+  private _frameDelay: number = 100;
+  private _frameTimerId: ReturnType<typeof setInterval> | null = null;
+
+  /**
+   * Play an array of pixel frames in a loop on the display.
+   * Stops any running effect and takes over rendering.
+   * @param frames  Array of PixelArray (one per frame)
+   * @param delay   Ms between frames (default 100)
+   */
+  playFrames(frames: PixelArray[], delay = 100): void {
+    this.stopFrames();
+    this.stop();
+    if (!frames.length) return;
+
+    this._frames = frames;
+    this._frameDelay = delay;
+    this._frameIndex = 0;
+
+    // Show first frame immediately
+    this.setData(frames[0]);
+    this.setEffect('fixed', 50);
+    this.renderStatic();
+
+    if (frames.length > 1) {
+      this._frameTimerId = setInterval(() => {
+        this._frameIndex = (this._frameIndex + 1) % this._frames!.length;
+        this.setData(this._frames![this._frameIndex]);
+        this.renderStatic();
+      }, delay);
+    }
+  }
+
+  /** Stop frame playback if running. */
+  stopFrames(): void {
+    if (this._frameTimerId) {
+      clearInterval(this._frameTimerId);
+      this._frameTimerId = null;
+    }
+    this._frames = null;
+  }
+
   private _animate(): void {
     if (!this._isRunning) return;
     const now = performance.now();

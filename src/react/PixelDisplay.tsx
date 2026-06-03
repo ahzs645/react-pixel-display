@@ -58,18 +58,41 @@ export const PixelDisplay = forwardRef<PixelDisplayRef, PixelDisplayProps>(
     useEffect(() => {
       if (!rendererRef.current) return;
 
+      let didUpdateData = false;
+
       if (isAmbient) {
         setData([], [], width);
+        didUpdateData = true;
       } else if (propPixels) {
         setData(propPixels);
+        didUpdateData = true;
       } else if (textPixels) {
         if (needsScroll && scrollData) {
           setData(textPixels, scrollData.pixels, scrollData.width);
         } else {
           setData(textPixels);
         }
+        didUpdateData = true;
       }
-    }, [propPixels, textPixels, scrollData, isAmbient, needsScroll, width, setData, rendererRef]);
+
+      // Fixed mode is not animated; redraw immediately when input data changes.
+      if (didUpdateData && effect === 'fixed') {
+        stop();
+        renderStatic();
+      }
+    }, [
+      propPixels,
+      textPixels,
+      scrollData,
+      isAmbient,
+      needsScroll,
+      width,
+      effect,
+      setData,
+      stop,
+      renderStatic,
+      rendererRef,
+    ]);
 
     // Update effect
     useEffect(() => {
