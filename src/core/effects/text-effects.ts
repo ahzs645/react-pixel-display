@@ -1,5 +1,5 @@
 import type { LEDRenderer, EffectState, PixelArray } from '../types';
-import { hexToRgb } from '../utils';
+import { hexToRgbPacked } from '../utils';
 import { resolveSprite, SPRITES, type SpriteDefinition } from './sprites';
 
 export class TextEffects {
@@ -787,7 +787,12 @@ export class TextEffects {
           color = displayPixels[y * width + x] || '#111';
         }
 
-        let [r, g, b] = hexToRgb(color);
+        // Unpacked by hand rather than via hexToRgb: this runs once per pixel
+        // per frame, and the array it would return is dead on the next line.
+        const packed = hexToRgbPacked(color);
+        let r = (packed >> 16) & 0xff;
+        let g = (packed >> 8) & 0xff;
+        let b = packed & 0xff;
         const isLit = r > 20 || g > 20 || b > 20;
 
         if (isLit) {

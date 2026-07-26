@@ -1,5 +1,5 @@
 import type { LEDRenderer, EffectState, PixelArray } from '../types';
-import { hexToRgb, hsvToRgb } from '../utils';
+import { hexToRgbPacked, hsvToRgb } from '../utils';
 
 export class ColorEffects {
   private renderer: LEDRenderer;
@@ -52,7 +52,12 @@ export class ColorEffects {
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
         const color = displayPixels[y * width + x] || '#111';
-        let [r, g, b] = hexToRgb(color);
+        // Unpacked by hand rather than via hexToRgb: this runs once per pixel
+        // per frame, and the array it would return is dead on the next line.
+        const packed = hexToRgbPacked(color);
+        let r = (packed >> 16) & 0xff;
+        let g = (packed >> 8) & 0xff;
+        let b = packed & 0xff;
         const isLit = r > 20 || g > 20 || b > 20;
 
         if (isLit) {
@@ -75,12 +80,12 @@ export class ColorEffects {
               break;
             }
             case 'neon': {
-              const baseColor = hexToRgb((state.baseColor as string) || '#ff00ff');
+              const base = hexToRgbPacked((state.baseColor as string) || '#ff00ff');
               const intensity = (state.glowIntensity as number) || 0.5;
 
-              r = baseColor[0] * intensity;
-              g = baseColor[1] * intensity;
-              b = baseColor[2] * intensity;
+              r = ((base >> 16) & 0xff) * intensity;
+              g = ((base >> 8) & 0xff) * intensity;
+              b = (base & 0xff) * intensity;
 
               if (intensity > 0.8) {
                 const whiteMix = (intensity - 0.8) * 5;

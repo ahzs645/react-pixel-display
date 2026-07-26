@@ -8,6 +8,9 @@ export default defineConfig({
     react(),
     dts({
       include: ['src/**/*.ts', 'src/**/*.tsx'],
+      // Tests are not part of the published surface and have no declarations
+      // worth shipping.
+      exclude: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
       outDir: 'dist',
     }),
   ],
